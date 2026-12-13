@@ -24,8 +24,12 @@ struct FeedbackView: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.grid))
             HStack {
                 Button("Copy") {
+                    #if os(macOS)
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString("[\(kind)] \(text)", forType: .string)
+                    #else
+                    UIPasteboard.general.string = "[\(kind)] \(text)"
+                    #endif
                 }
                 .disabled(text.isEmpty)
                 Spacer()
@@ -39,7 +43,12 @@ struct FeedbackView: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(width: 460)
+        #else
+        .frame(maxHeight: .infinity, alignment: .top)
+        .presentationDetents([.medium, .large])
+        #endif
     }
 
     private var issueURL: URL? {
@@ -48,7 +57,7 @@ struct FeedbackView: View {
         let firstLine = text.split(separator: "\n").first.map(String.init) ?? ""
         c?.queryItems = [
             URLQueryItem(name: "title", value: "[\(kind)] \(firstLine.prefix(70))"),
-            URLQueryItem(name: "body", value: "\(text)\n\n---\nAI Advances \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"),
+            URLQueryItem(name: "body", value: "\(text)\n\n---\nAI Advances \(version), \(Device.isPhone ? "iOS" : "macOS") \(ProcessInfo.processInfo.operatingSystemVersionString)"),
         ]
         return c?.url
     }

@@ -112,6 +112,28 @@ Decided without asking:
 - The user adds the API key as a repo secret; Claude never handles the key.
   At the user's request the workflow reads it from a secret named NEW_SECRET.
 
+Asked and answered (2026-12-13, iPhone app): iOS 17 minimum; iPhone only;
+a separate iOS target sharing the Mac app's code; refresh on open after
+7 AM plus an overnight background refresh. Given in the request: App Store
+later, free; publishing is the user's to do.
+
+Decided without asking:
+- Tabs: Trends, Forecasts, Labs, Latest (with the new-items count), More
+  (the other five pages, data sources, feedback). Pull to refresh.
+- Shared views branch on Device.isPhone for layout only (stacked controls,
+  one-column grids, a Models list with a sort menu and a profile sheet,
+  sideways-scrolling heatmaps, forecast names above their bars, tap instead
+  of hover); the Mac app looks the same as before.
+- iOS can't run /usr/bin/unzip, so the iPhone app has its own small zip
+  reader (stored + deflate) for Epoch's archive; the Mac and website keep
+  theirs.
+- No in-app update check on iPhone (the App Store updates it).
+- Same bundle ID as the Mac app (com.amalmehta.ai-advances), so one App
+  Store record can cover both later; privacy manifest and "no non-exempt
+  encryption" key included so the upload needs no extra paperwork there.
+- Icon: the Mac icon's artwork, full-bleed (iOS rounds the corners).
+- CI builds the iPhone target on every push; its tests run locally.
+
 CHANGELOG:
 
 - 2026-09-30 — created
@@ -136,3 +158,4 @@ CHANGELOG:
 - 2026-10-02 — three more improvements: (1) a headless-browser smoke test of every page (desktop and phone) gates each website deploy; it immediately caught a phone-width overflow from the hidden heatmap tables, now fixed; (2) the Mac app checks GitHub releases and shows "Version X available" in the toolbar; (3) shareable links: each page's settings live in the URL (model, forecast, cost benchmark and score, area, filters), invalid values fall back safely, and the site has Open Graph/Twitter preview cards; app version 1.2
 - 2026-10-02 — three more improvements plus a request: (1) Mac app accessibility: an Xcode accessibility audit (new "Accessibility Audit" scheme) found 55 meaningless chart elements and low-contrast secondary text; charts now read as one described element and secondary text is 7.7:1 / 9.7:1; (2) same-day model variants ("Sol" + "Sol Pro") merge into one feed item; (3) "New since your last visit" markers, count badge and filter on Latest Advances, app and site; requested: everything updates every morning — the website builds at 3:41 AM PT with a 6:13 AM backup (outlook reused, so one Claude call a day) and the app refreshes at launch, 7 AM, or on wake; app version 1.3
 - 2026-10-03 — three more improvements: (1) unit tests run on every push and pull request (new tests.yml) and gate each website deploy; before, they only ran when a Mac release was cut; (2) lab model counts merge serving variants (OpenAI 38 → 27, Meta 7 → 5), and the variant rule now only merges when the base model exists, which also fixed feed items like a lone "GLM 5.3 Prime" being shown as "GLM 5.3 (also as Prime)"; (3) the website warns (status pill and banner) if its data is more than 2 days old, i.e. if the morning update has stopped; app version 1.4
+- 2026-12-13 — added the iPhone app (iOS 17+, iPhone only): same nine pages and data from the shared code, in tabs; morning refresh on open plus Background App Refresh; own unzipper for Epoch's archive; 2 new tests (31 on iOS, 30 on Mac); README and guide iPhone sections with simulator screenshots; CI builds the iPhone target

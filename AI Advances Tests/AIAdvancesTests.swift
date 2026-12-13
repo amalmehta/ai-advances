@@ -306,6 +306,15 @@ final class MorningScheduleTests: XCTestCase {
         // Clocks go back on Nov 1, 2026: still 7:00 AM local, not 6 or 8.
         XCTAssertEqual(MorningSchedule.nextMorning(after: at("2026-10-31 12:00"), calendar: la), at("2026-11-01 07:00"))
     }
+
+    func testBackgroundRefreshAsksForNextMorningOrSoonIfMissed() {
+        // Up to date: ask iOS for a refresh from tomorrow's 7 AM.
+        XCTAssertEqual(MorningSchedule.nextBackgroundRefresh(lastRefresh: at("2026-10-02 08:00"), now: at("2026-10-02 22:00"), calendar: la),
+                       at("2026-10-03 07:00"))
+        // This morning's refresh was missed: ask for one soon.
+        XCTAssertEqual(MorningSchedule.nextBackgroundRefresh(lastRefresh: at("2026-10-01 08:00"), now: at("2026-10-02 22:00"), calendar: la),
+                       at("2026-10-02 22:15"))
+    }
 }
 
 final class FeedTests: XCTestCase {

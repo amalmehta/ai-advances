@@ -43,13 +43,26 @@ struct ForecastsView: View {
                     if let t = hoverTitle, let f = upcoming.first(where: { $0.title == t }) {
                         detail(f)
                     } else {
-                        Footnote(text: "Hover a row for its current value and how it was fitted.")
+                        Footnote(text: "\(Device.hover) a row for its current value and how it was fitted.")
                     }
                 }
 
                 if !shifts.isEmpty {
                     Card(title: "What moved in the last 3 months",
                          subtitle: "Change in each predicted date since the forecast was computed three months ago. Earlier means the field sped up.") {
+                        if Device.isPhone {
+                            ForEach(shifts.prefix(8)) { s in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Image(systemName: s.months < 0 ? "arrow.left.circle.fill" : "arrow.right.circle.fill")
+                                        .foregroundStyle(s.months < 0 ? Palette.color(2) : Palette.color(1))
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(s.forecast.title)
+                                        Text("\(Int(abs(s.months).rounded())) month\(Int(abs(s.months).rounded()) == 1 ? "" : "s") \(s.months < 0 ? "earlier" : "later"), now \(Format.monthYear(s.forecast.predicted!))")
+                                            .font(.callout).foregroundStyle(Palette.text2).monospacedDigit()
+                                    }
+                                }
+                            }
+                        } else {
                         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                             ForEach(shifts.prefix(8)) { s in
                                 GridRow {
@@ -61,6 +74,7 @@ struct ForecastsView: View {
                                     Text("now \(Format.monthYear(s.forecast.predicted!))").foregroundStyle(Palette.text2)
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -78,7 +92,7 @@ struct ForecastsView: View {
                     trackRecordCard(record)
                 }
 
-                HStack(alignment: .top, spacing: 16) {
+                AdaptiveStack(alignment: .top) {
                     Card(title: "Already happened", subtitle: "Milestones the trends have already crossed.") {
                         ForEach(reached) { f in
                             HStack(alignment: .firstTextBaseline) {
@@ -124,17 +138,29 @@ struct ForecastsView: View {
                 .annotation(position: .trailing, spacing: 6) {
                     Text(Format.monthYear(f.predicted!)).font(.caption).foregroundStyle(Palette.text2)
                 }
+            if Device.isPhone {
+                // No room for a label column on the iPhone: each forecast's name sits above its bar.
+                PointMark(x: .value("Today", now), y: .value("Forecast", f.title))
+                    .symbolSize(0)
+                    .annotation(position: .topTrailing, alignment: .leading, spacing: 7) {
+                        Text(f.title).font(.caption).foregroundStyle(Color.primary).lineLimit(1)
+                    }
+            }
             RuleMark(x: .value("Today", now))
                 .foregroundStyle(Palette.muted.opacity(0.5))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
         }
         .chartForegroundStyleScale(domain: Self.kinds, range: Self.kinds.indices.map(Palette.color))
         .chartXScale(domain: now...axisEnd)
-        .chartYAxis { AxisMarks(preset: .extended, position: .leading) { _ in AxisValueLabel(horizontalSpacing: 8).foregroundStyle(Color.primary) } }
+        .chartYAxis {
+            if !Device.isPhone {
+                AxisMarks(preset: .extended, position: .leading) { _ in AxisValueLabel(horizontalSpacing: 8).foregroundStyle(Color.primary) }
+            }
+        }
         .quietAxes()
         .chartLegend(position: .bottom, alignment: .leading)
         .chartYSelection(value: $hoverTitle)
-        .frame(height: CGFloat(fs.count) * 28 + 60)
+        .frame(height: CGFloat(fs.count) * (Device.isPhone ? 44 : 28) + 60)
         .chartSummary("Timeline of \(fs.count) forecasts, soonest first. " + fs.map { "\($0.title): most likely \(Format.monthYear($0.predicted!)), likely range \($0.early.map(Format.monthYear) ?? "?") to \($0.late.map(Format.monthYear) ?? "open-ended")" }.joined(separator: ". ") + ".")
     }
 
@@ -142,6 +168,20 @@ struct ForecastsView: View {
         Card(title: "Track record",
              subtitle: "How earlier forecasts did on milestones that have since been reached. For each, the forecast made closest to six months ahead.") {
             Text(record.summary).fixedSize(horizontal: false, vertical: true)
+            if Device.isPhone {
+                ForEach(record.items) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(i.title).font(.body.weight(.medium))
+                        Text("Forecast in \(Format.monthYear(i.madeOn)): \(Format.monthYear(i.predicted)). Happened \(Format.monthYear(i.reached)).")
+                            .font(.callout).foregroundStyle(Palette.text2).monospacedDigit()
+                        Label(i.inside ? "Within range" : (i.errorMonths > 0 ? "Later than range" : "Earlier than range"),
+                              systemImage: i.inside ? "checkmark.circle.fill" : "xmark.circle")
+                            .font(.callout)
+                            .foregroundStyle(i.inside ? Palette.color(2) : Palette.color(1))
+                    }
+                    .padding(.vertical, 2)
+                }
+            } else {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
                 GridRow {
                     Text("Milestone"); Text("Forecast in"); Text("Predicted"); Text("Happened"); Text("")
@@ -159,6 +199,7 @@ struct ForecastsView: View {
                     }
                     .monospacedDigit()
                 }
+            }
             }
         }
     }

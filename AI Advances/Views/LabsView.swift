@@ -49,7 +49,7 @@ struct LabsView: View {
                     paceHeatmap(labs)
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 440), spacing: 16)], alignment: .leading, spacing: 16) {
+                LazyVGrid(columns: Device.columns(minimum: 440), alignment: .leading, spacing: 16) {
                     ForEach(labs) { LabCard(lab: $0) }
                 }
 
@@ -71,7 +71,7 @@ struct LabsView: View {
                             star: lab.recordsHeld.contains { areaOf[$0] == a })
             }
         }
-        return heatmap(cells, rows: labs.map(\.name), columns: areas, height: CGFloat(labs.count) * 30 + 40)
+        return heatmap(cells, rows: labs.map(\.name), columns: areas, height: CGFloat(labs.count) * 30 + 52, columnWidth: 92)
     }
 
     private func paceHeatmap(_ labs: [LabSummary]) -> some View {
@@ -85,7 +85,7 @@ struct LabsView: View {
                             label: n == 0 ? "" : "\(n)", star: false)
             }
         }
-        return heatmap(cells, rows: labs.map(\.name), columns: columns, height: CGFloat(labs.count) * 30 + 40)
+        return heatmap(cells, rows: labs.map(\.name), columns: columns, height: CGFloat(labs.count) * 30 + 40, columnWidth: 52)
     }
 
     /// The whole heatmap as text, row by row, for VoiceOver.
@@ -99,7 +99,21 @@ struct LabsView: View {
         }.joined(separator: ". ")
     }
 
-    private func heatmap(_ cells: [Cell], rows: [String], columns: [String], height: CGFloat) -> some View {
+    /// On the iPhone the heatmap keeps readable cells and scrolls sideways instead of squeezing.
+    @ViewBuilder
+    private func heatmap(_ cells: [Cell], rows: [String], columns: [String], height: CGFloat, columnWidth: CGFloat) -> some View {
+        if Device.isPhone {
+            ScrollView(.horizontal) {
+                heatmapChart(cells, rows: rows, columns: columns, height: height, columnWidth: columnWidth)
+                    .frame(width: 130 + CGFloat(columns.count) * columnWidth)
+            }
+            Footnote(text: "Swipe the table sideways for more columns.")
+        } else {
+            heatmapChart(cells, rows: rows, columns: columns, height: height)
+        }
+    }
+
+    private func heatmapChart(_ cells: [Cell], rows: [String], columns: [String], height: CGFloat, columnWidth: CGFloat? = nil) -> some View {
         Chart(cells) { c in
             let style = Self.cell(c.value)
             RectangleMark(x: .value("Column", c.column), y: .value("Lab", c.lab), width: .ratio(0.96), height: .ratio(0.9))
@@ -113,7 +127,19 @@ struct LabsView: View {
         }
         .chartXScale(domain: columns)
         .chartYScale(domain: rows)
-        .chartXAxis { AxisMarks(position: .top) { _ in AxisValueLabel().foregroundStyle(Color.primary) } }
+        .chartXAxis {
+            AxisMarks(position: .top) { v in
+                if let w = columnWidth {
+                    // Fixed-width columns on the iPhone: let long area names wrap onto two lines.
+                    AxisValueLabel {
+                        Text(v.as(String.self) ?? "").multilineTextAlignment(.center).lineLimit(2).frame(width: w - 6)
+                    }
+                    .foregroundStyle(Color.primary)
+                } else {
+                    AxisValueLabel().foregroundStyle(Color.primary)
+                }
+            }
+        }
         .chartYAxis { AxisMarks(preset: .extended, position: .leading) { _ in AxisValueLabel(horizontalSpacing: 8).foregroundStyle(Color.primary) } }
         .frame(height: height)
         .chartSummary(accessibilityText(cells, rows: rows, columns: columns))
@@ -126,7 +152,7 @@ struct LabCard: View {
     var body: some View {
         Card(title: lab.name, subtitle: subtitle) {
             if let note = lab.note {
-                HStack(spacing: 6) {
+                WrappingRow(spacing: 6) {
                     ForEach(note.focus, id: \.self) { tag in
                         Text(tag).font(.caption.weight(.medium))
                             .padding(.horizontal, 7).padding(.vertical, 2)
@@ -142,7 +168,7 @@ struct LabCard: View {
                         }
                     }
                 }
-                HStack(spacing: 10) {
+                WrappingRow(spacing: 10) {
                     Text("Researched \(note.asOf)").font(.caption).foregroundStyle(Palette.text2)
                     ForEach(Array(note.sources.enumerated()), id: \.offset) { i, s in
                         if let url = URL(string: s) { Link("Source \(i + 1)", destination: url).font(.caption) }
@@ -180,10 +206,19 @@ struct LabCard: View {
         lab.note.map { $0.flagships.isEmpty ? "" : "Flagships: " + $0.flagships.joined(separator: ", ") }
     }
 
+    @ViewBuilder
     private func fact(_ label: String, _ value: String) -> some View {
-        GridRow(alignment: .firstTextBaseline) {
-            Text(label).font(.callout).foregroundStyle(Palette.text2)
-            Text(value).font(.callout).fixedSize(horizontal: false, vertical: true)
+        if Device.isPhone {
+            // Label above value, so the value gets the whole width.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(label).font(.caption).foregroundStyle(Palette.text2)
+                Text(value).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            GridRow(alignment: .firstTextBaseline) {
+                Text(label).font(.callout).foregroundStyle(Palette.text2)
+                Text(value).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
