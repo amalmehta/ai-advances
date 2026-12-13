@@ -20,4 +20,12 @@ enum MorningSchedule {
         guard let lastRefresh else { return true }
         return lastRefresh < lastMorning(before: now, calendar: calendar)
     }
+
+    /// The earliest time to ask iOS for a background refresh: right away (after a short pause)
+    /// if a morning has already been missed, else the next 7:00 AM. iOS picks the actual time.
+    static func nextBackgroundRefresh(lastRefresh: Date?, now: Date, calendar: Calendar = .current) -> Date {
+        needsRefresh(lastRefresh: lastRefresh, now: now, calendar: calendar)
+            ? now.addingTimeInterval(15 * 60)
+            : nextMorning(after: now, calendar: calendar)
+    }
 }

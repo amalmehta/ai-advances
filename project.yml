@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.amalmehta
   deploymentTarget:
     macOS: "14.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -28,6 +29,59 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # The iPhone app: compiles the Mac app's Data and Views folders, with its own app entry,
+  # tabs and icon in "AI Advances iOS". iPhone only (TARGETED_DEVICE_FAMILY 1).
+  AI Advances iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: AI Advances
+        excludes:
+          - "App/**"
+          - "Resources/Assets.xcassets"
+      - path: AI Advances iOS
+        excludes:
+          - "Info.plist"
+    info:
+      path: AI Advances iOS/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.amalmehta.ai-advances.morning-refresh]
+    settings:
+      base:
+        PRODUCT_NAME: AI Advances
+        PRODUCT_BUNDLE_IDENTIFIER: com.amalmehta.ai-advances
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: AI Advances
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Data: Epoch AI (CC BY 4.0) and OpenRouter"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  AI Advances iOS Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AI Advances Tests
+        excludes:
+          - "PageRenderTests.swift"
+    dependencies:
+      - target: AI Advances iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.amalmehta.ai-advances-ios-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/AI Advances.app/AI Advances"
+        BUNDLE_LOADER: "$(TEST_HOST)"
   AI Advances Tests:
     type: bundle.unit-test
     platform: macOS
@@ -62,6 +116,14 @@ schemes:
     test:
       targets:
         - AI Advances Tests
+  AI Advances iOS:
+    build:
+      targets:
+        AI Advances iOS: all
+        AI Advances iOS Tests: [test]
+    test:
+      targets:
+        - AI Advances iOS Tests
   Accessibility Audit:
     build:
       targets:

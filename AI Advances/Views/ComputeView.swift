@@ -54,9 +54,9 @@ struct ComputeView: View {
                 } }
                 .quietAxes()
                 .chartOverlay { proxy in HoverLayer(proxy: proxy, points: models.map { ($0.id, $0.date, $0.computeFLOP!) }, selection: $hover, radius: 12) }
-                .frame(height: 380)
+                .frame(height: Device.isPhone ? 320 : 380)
                 .chartSummary("Scatter plot of training compute for \(models.count) notable models since \(sinceYear), frontier models highlighted." + (fit.map { String(format: " Frontier runs grow about %.1f times per year.", $0.factorPerYear) } ?? "") + (models.max { ($0.computeFLOP ?? 0) < ($1.computeFLOP ?? 0) }.map { " Largest: \($0.name)." } ?? ""))
-                HStack(spacing: 16) {
+                WrappingRow(spacing: 16) {
                     LegendItem(label: "Frontier model", color: Palette.color(1))
                     LegendItem(label: "Other notable model", color: Palette.color(0))
                     LegendItem(label: "Trend", color: Palette.muted, line: true)
@@ -65,6 +65,20 @@ struct ComputeView: View {
             }
 
             Card(title: "Largest training runs", subtitle: "Estimated by Epoch AI from disclosures, hardware and timing; most labs don't publish these figures.") {
+                if Device.isPhone {
+                    ForEach(Array(largest.enumerated()), id: \.element.id) { i, m in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(i + 1)").foregroundStyle(Palette.text2).monospacedDigit().frame(width: 20, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(m.name)
+                                Text("\(m.organization) · \(Format.date.string(from: m.date))").font(.caption).foregroundStyle(Palette.text2)
+                            }
+                            Spacer(minLength: 8)
+                            Text(Format.flop(m.computeFLOP!)).monospacedDigit()
+                        }
+                    }
+                    Footnote(text: "Training compute in FLOP (floating-point operations).")
+                } else {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                     ForEach(Array(largest.enumerated()), id: \.element.id) { i, m in
                         GridRow {
@@ -75,6 +89,7 @@ struct ComputeView: View {
                             Text(Format.flop(m.computeFLOP!) + " FLOP").monospacedDigit()
                         }
                     }
+                }
                 }
             }
         }

@@ -47,7 +47,7 @@ struct ContextView: View {
                 .chartOverlay { proxy in HoverLayer(proxy: proxy, points: listed.map { ($0.id, $0.created, Double($0.contextLength)) }, selection: $hover, radius: 12) }
                 .frame(height: 320)
                 .chartSummary("Scatter plot of context window against listing date for \(listed.count) models since 2024. The quarterly median went from \(Format.tokens(Int(medians.first?.1 ?? 0))) to \(Format.tokens(Int(medians.last?.1 ?? 0))) tokens." + (frontier.last.map { " Largest: \($0.name) at \(Format.tokens($0.contextLength))." } ?? ""))
-                HStack(spacing: 16) {
+                WrappingRow(spacing: 16) {
                     LegendItem(label: "Model", color: Palette.color(0))
                     LegendItem(label: "Quarterly median", color: Palette.color(1), line: true)
                 }
@@ -86,7 +86,7 @@ struct ContextView: View {
                         Footnote(text: "\(first.quarter), \(first.count) models: " + rows.map { "\($0.modality) \(Format.percent($0.share))" }.joined(separator: " · "))
                     }
                 } else {
-                    Footnote(text: "Hover for the exact shares. Models later removed from OpenRouter aren't counted, so older quarters are thinner.")
+                    Footnote(text: "\(Device.hover) for the exact shares. Models later removed from OpenRouter aren't counted, so older quarters are thinner.")
                 }
             }
         }

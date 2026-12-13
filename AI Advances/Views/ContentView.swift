@@ -26,8 +26,25 @@ enum Page: String, CaseIterable, Identifiable {
         case .compute: "cpu"
         }
     }
+
+    /// The page itself; the Mac window and the iPhone tabs both show these.
+    @ViewBuilder var view: some View {
+        switch self {
+        case .trends: TrendsView()
+        case .forecasts: ForecastsView()
+        case .labs: LabsView()
+        case .advances: AdvancesView()
+        case .capabilities: CapabilitiesView()
+        case .models: ModelsView()
+        case .cost: CostView()
+        case .context: ContextView()
+        case .compute: ComputeView()
+        }
+    }
 }
 
+#if os(macOS)
+/// The Mac window: a sidebar of pages. (The iPhone app uses tabs; see "AI Advances iOS".)
 struct ContentView: View {
     @Environment(DataStore.self) private var store
     @AppStorage("page") private var page: Page = .trends
@@ -63,7 +80,7 @@ struct ContentView: View {
                     }
                 } else {
                     ScrollView {
-                        detail.padding(24).frame(maxWidth: 1300, alignment: .leading)
+                        page.view.padding(24).frame(maxWidth: 1300, alignment: .leading)
                     }
                 }
             }
@@ -94,30 +111,13 @@ struct ContentView: View {
         .sheet(isPresented: $showFeedback) { FeedbackView() }
     }
 
-    @ViewBuilder private var detail: some View {
-        switch page {
-        case .trends: TrendsView()
-        case .forecasts: ForecastsView()
-        case .labs: LabsView()
-        case .advances: AdvancesView()
-        case .capabilities: CapabilitiesView()
-        case .models: ModelsView()
-        case .cost: CostView()
-        case .context: ContextView()
-        case .compute: ComputeView()
-        }
-    }
-
     private var sourceSymbol: String {
         store.status.values.contains { $0.error != nil } ? "exclamationmark.icloud" : "icloud"
     }
 
-    private var statusText: String {
-        if store.isRefreshing { return "Updating…" }
-        guard let last = store.lastRefresh else { return "Using bundled snapshot" }
-        return "Updated " + last.formatted(.relative(presentation: .named))
-    }
+    private var statusText: String { store.statusText }
 }
+#endif
 
 struct SourcesView: View {
     @Environment(DataStore.self) private var store
@@ -145,13 +145,18 @@ struct SourcesView: View {
                     .font(.caption).foregroundStyle(Palette.text2)
             }
             Divider()
-            Text("The app updates each morning: at launch, at 7:00 AM if it's open, or when your Mac wakes, whichever comes first after 7. ⌘R updates now.")
+            Text(Device.isPhone
+                 ? "The app updates each morning: when you open it after 7:00 AM, and in the background overnight when iOS allows it. Pull down on any page to update now."
+                 : "The app updates each morning: at launch, at 7:00 AM if it's open, or when your Mac wakes, whichever comes first after 7. ⌘R updates now.")
                 .font(.caption).foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
             if let d = store.latestDataDate {
                 Text("Newest entry in the data: \(Format.date.string(from: d))").font(.caption).foregroundStyle(Palette.text2)
             }
         }
         .padding(16)
+        #if os(macOS)
         .frame(width: 360)
+        #endif
     }
 }

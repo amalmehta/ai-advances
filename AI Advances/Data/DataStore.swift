@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
 import Observation
 
@@ -72,6 +74,29 @@ final class DataStore {
 
     private var timer: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
+    private var started = false
+    /// Set once the first load and morning check at launch are done.
+    private var launched = false
+
+    #if os(iOS)
+    nonisolated static let userAgent = "AI Advances (iPhone app)"
+    #else
+    nonisolated static let userAgent = "AI Advances (Mac app)"
+    #endif
+
+    /// "Updated 2 hours ago", for the toolbar.
+    var statusText: String {
+        if isRefreshing { return "Updating…" }
+        guard let last = lastRefresh else { return "Using bundled snapshot" }
+        return "Updated " + last.formatted(.relative(presentation: .named))
+    }
+
+    /// When the app comes back to the screen (iPhone): catch up on a missed morning. Ignored
+    /// until `start()` has finished its own check at launch.
+    func becameActive() async {
+        guard launched else { return }
+        await refreshIfMorningPassed()
+    }
 
     /// Refreshes once a 7:00 AM has passed since the last refresh.
     func refreshIfMorningPassed() async {
@@ -94,9 +119,12 @@ final class DataStore {
     }
 
     func start() async {
+        guard !started else { return }
+        started = true
         await reload()
         await checkForUpdate()
         await refreshIfMorningPassed()
+        launched = true
         // Refresh at 7:00 AM each day while the app is open...
         timer?.cancel()
         timer = Task { [weak self] in
@@ -106,13 +134,16 @@ final class DataStore {
                 await self?.refreshIfMorningPassed()
             }
         }
-        // ...and on waking, in case the Mac was asleep at 7.
+        #if os(macOS)
+        // ...and on waking, in case the Mac was asleep at 7. (On the iPhone the app calls
+        // becameActive() when it comes back to the screen, and iOS runs a background refresh.)
         if wakeObserver == nil {
             wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
                 forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in await self?.refreshIfMorningPassed() }
             }
         }
+        #endif
     }
 
     /// Picks the cached copy of each source when present, else the bundled snapshot.
@@ -183,10 +214,13 @@ final class DataStore {
 
     /// Asks GitHub for the latest release. Quiet on any failure; it's only a convenience.
     func checkForUpdate() async {
+        #if os(iOS)
+        return // GitHub releases are Mac downloads; the App Store updates the iPhone app.
+        #else
         struct Release: Decodable { let tag_name: String; let html_url: URL; let draft: Bool?; let prerelease: Bool? }
         var req = URLRequest(url: Self.latestReleaseAPI, timeoutInterval: 20)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        req.setValue("AI Advances (Mac app)", forHTTPHeaderField: "User-Agent")
+        req.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         guard let (data, response) = try? await URLSession.shared.data(for: req),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let release = try? JSONDecoder().decode(Release.self, from: data),
@@ -194,6 +228,7 @@ final class DataStore {
         let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         update = AppVersion.isNewer(release.tag_name, than: current)
             ? (String(release.tag_name.drop { $0 == "v" }), release.html_url) : nil
+        #endif
     }
 
     /// Optional extra: a missing or malformed file just leaves the last good copy in place.
@@ -228,7 +263,7 @@ final class DataStore {
         for s in Self.sources {
             do {
                 var req = URLRequest(url: s.url, timeoutInterval: 60)
-                req.setValue("AI Advances (Mac app)", forHTTPHeaderField: "User-Agent")
+                req.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
                 let (tmp, response) = try await URLSession.shared.download(for: req)
                 if let http = response as? HTTPURLResponse, http.statusCode != 200 {
                     throw URLError(.badServerResponse, userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"])

@@ -22,6 +22,27 @@ The app isn't notarized by Apple (that needs a paid developer account), so the f
 
 New versions are built by `.github/workflows/release-mac-app.yml`: run it from Actions → *Release Mac app* → *Run workflow* with a version such as `v1.2`, or push a tag of that name. It runs the tests, builds a universal app and attaches the zip to a GitHub Release.
 
+## iPhone app
+
+The iPhone app has the same nine pages, data and forecasts as the Mac app. It's free and will be on the App Store; until then, build it from source (below). It needs iOS 17 or later and runs on iPhone only (iPads run it in iPhone mode).
+
+- **Navigation:** tabs for Trends, Forecasts, Labs and Latest (with a count of items new since your last look); **More** has Capabilities, Models, Cost, Context & Modalities, Compute, the data sources and Send feedback.
+- **Touch:** tap a chart point or bar for its details (tap again or elsewhere to hide them); drag across line charts to read values. The Labs heatmaps scroll sideways. Models is a list: pick a sort from the menu, tap a model for its full profile.
+- **Morning updates:** it downloads the same public sources as the Mac app (Epoch AI and OpenRouter, plus the website's Claude outlook) once a 7:00 AM has passed: when you open the app or come back to it, and through iOS Background App Refresh, which iOS runs when it judges best, often before you usually open the app. Pull down on any page to update now. If Background App Refresh is off (Settings → General → Background App Refresh), it updates on open only.
+- **No account, no tracking:** the app talks only to the data sources. Its privacy manifest (`AI Advances iOS/PrivacyInfo.xcprivacy`) declares the two system APIs it uses: preferences (what's new, last update time) and file dates (when each source was downloaded).
+
+**Build and run in the Simulator:**
+
+```bash
+xcodebuild -project "AI Advances.xcodeproj" -scheme "AI Advances iOS" -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build/ios test
+```
+
+Or open `AI Advances.xcodeproj`, pick the **AI Advances iOS** scheme and an iPhone simulator, and press ⌘R. To run it on your own iPhone, select your team under Signing & Capabilities first.
+
+**How it shares code with the Mac app:** the **AI Advances iOS** target (in `project.yml`) compiles the Mac app's `AI Advances/Data` and `AI Advances/Views` folders and its bundled resources. The iPhone-only parts live in `AI Advances iOS/`: the app entry and background refresh, the tab layout, the icon, the privacy manifest, and a small unzipper (iOS can't run `/usr/bin/unzip`, which the Mac app and website use for Epoch's benchmark archive). Where a page needs a different layout on a phone, the shared view checks `Device.isPhone` (in `Theme.swift`): controls stack instead of sitting in a row, card grids become one column, wide tables become lists, and "Hover" hints read "Tap". The Mac app looks and works as before.
+
+**Publishing to the App Store** needs an Apple Developer account (yours): set the team in the target's Signing settings, archive the **AI Advances iOS** scheme (Product → Archive), and upload from the Organizer. The bundle ID is `com.amalmehta.ai-advances`, the same as the Mac app, so one App Store record can later cover both. The app declares no encryption beyond HTTPS (`ITSAppUsesNonExemptEncryption = NO`). Screenshots for the listing can come from `docs/images/iphone-*.png` (iPhone 17, 1206 × 2622).
+
 ## Setup (build from source)
 
 You need macOS 14 or later and Xcode 16 or later.
@@ -110,7 +131,7 @@ node scripts/smoke_test.mjs http://localhost:8766/
 | **Context & Modalities** | Context windows over time, and the share of new models taking image, file, audio or video input, or producing images. |
 | **Compute** | Training compute of notable models on a log scale, with the frontier trend line and the largest training runs. |
 
-Hover any chart for details. The toolbar shows when data last updated; click it for sources and any update errors. **⌘R** or the refresh button fetches new data immediately.
+Hover any chart for details (on iPhone, tap). The toolbar shows when data last updated; click it for sources and any update errors (on iPhone, the cloud button). **⌘R** or the refresh button fetches new data immediately (on iPhone, pull down).
 
 ## Claude's daily outlook
 

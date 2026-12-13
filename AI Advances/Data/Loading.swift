@@ -1,7 +1,8 @@
 import Foundation
 
-/// Parses the raw source files into a `Dataset`. Shared by the Mac app and the website exporter,
-/// so it only uses Foundation and tools present on both macOS and Linux.
+/// Parses the raw source files into a `Dataset`. Shared by the Mac app, the iPhone app and the
+/// website exporter, so it only uses Foundation and tools present on macOS and Linux (plus the
+/// iPhone app's own unzipper).
 enum Loader {
     struct Resources {
         let capabilityAreas: URL
@@ -27,12 +28,16 @@ enum Loader {
 
     static func unzip(_ zip: URL, to dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        #if os(iOS)
+        try Unzip.extract(zip, to: dir) // iOS can't run /usr/bin/unzip; see "AI Advances iOS/Unzip.swift"
+        #else
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
         p.arguments = ["-q", "-o", zip.path, "-d", dir.path]
         try p.run()
         p.waitUntilExit()
         if p.terminationStatus != 0 { throw ParseError.missing("contents of \(zip.lastPathComponent)") }
+        #endif
     }
 
     /// Checks a freshly downloaded source file parses before it replaces the old copy.

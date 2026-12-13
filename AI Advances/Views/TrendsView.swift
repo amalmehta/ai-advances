@@ -37,34 +37,35 @@ struct TrendsView: View {
                         .foregroundStyle(Palette.color(0).opacity(hoverArea == nil || hoverArea == m.area ? 1 : 0.5))
                         .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: 4, topTrailingRadius: 4))
                         .annotation(position: .trailing) {
-                            Text("\(Format.percent(m.gapClosed)) · \(String(format: "%+.0f", m.pointsGained)) pts")
+                            // The iPhone has room for the share only; the points gained are in the footnote.
+                            Text(Device.isPhone ? Format.percent(m.gapClosed) : "\(Format.percent(m.gapClosed)) · \(String(format: "%+.0f", m.pointsGained)) pts")
                                 .font(.caption).foregroundStyle(Palette.text2).monospacedDigit()
                         }
                 }
-                .chartXScale(domain: 0...1.15)
+                .chartXScale(domain: 0...(Device.isPhone ? 1.2 : 1.15))
                 .chartXAxis {
-                    AxisMarks(values: [0, 0.25, 0.5, 0.75, 1]) { v in
+                    AxisMarks(values: Device.isPhone ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]) { v in
                         AxisGridLine().foregroundStyle(Palette.grid)
                         AxisValueLabel { Text(Format.percent(v.as(Double.self))) }.foregroundStyle(Palette.muted)
                     }
                 }
-                .chartYAxis { AxisMarks(preset: .extended, position: .leading) { _ in AxisValueLabel(horizontalSpacing: 8).foregroundStyle(Color.primary).font(.callout) } }
+                .chartYAxis { AxisMarks(preset: .extended, position: .leading) { _ in AxisValueLabel(horizontalSpacing: 8).foregroundStyle(Color.primary).font(Device.isPhone ? .footnote : .callout) } }
                 .chartYSelection(value: $hoverArea)
                 .frame(height: CGFloat(momentum.count) * 34 + 30)
                 .chartSummary("Bar chart of the share of remaining headroom each capability area closed in the last \(windowMonths) months: " + momentum.map { "\($0.area) \(Format.percent($0.gapClosed))" }.joined(separator: ", ") + ".")
 
                 if let area = hoverArea, let a = data.areas.first(where: { $0.name == area }),
                    let m = momentum.first(where: { $0.area == area }) {
-                    Footnote(text: "\(a.name): \(a.summary) Based on \(m.benchmarksUsed) benchmark\(m.benchmarksUsed == 1 ? "" : "s"): \(a.benchmarks.map(Analysis.shortName).joined(separator: ", ")).")
+                    Footnote(text: "\(a.name): \(a.summary) \(Device.isPhone ? String(format: "%+.0f points. ", m.pointsGained) : "")Based on \(m.benchmarksUsed) benchmark\(m.benchmarksUsed == 1 ? "" : "s"): \(a.benchmarks.map(Analysis.shortName).joined(separator: ", ")).")
                 } else {
-                    Footnote(text: "Hover a bar for the benchmarks behind it. Benchmarks newer than the window count from their first result.")
+                    Footnote(text: "\(Device.hover) a bar for the benchmarks behind it. Benchmarks newer than the window count from their first result.")
                 }
             }
 
             Text("Frontier by capability area").font(.title2.weight(.semibold)).padding(.top, 4)
-            Text("Best score so far on each benchmark since January 2024. Hover for the model holding each record.")
+            Text("Best score so far on each benchmark since January 2024. \(Device.hover) for the model holding each record.")
                 .foregroundStyle(Palette.text2)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 16)], spacing: 16) {
+            LazyVGrid(columns: Device.columns(minimum: 380), spacing: 16) {
                 ForEach(data.areas) { area in
                     Card(title: area.name, subtitle: area.summary) {
                         FrontierChart(area: area, results: data.results, since: Dates.parse("2024-01-01")!)
@@ -82,7 +83,8 @@ struct TrendsView: View {
         let maxContext = data.listed.map(\.contextLength).max() ?? 0
         let recentMedian = Analysis.medianContextByQuarter(data.listed, since: yearsAgo(1, from: now)).last?.1
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16)], spacing: 16) {
+        LazyVGrid(columns: Device.isPhone ? Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2) : [GridItem(.adaptive(minimum: 220), spacing: 16)],
+                  spacing: Device.isPhone ? 12 : 16) {
             StatTile(label: "Training compute",
                      value: compute.map { String(format: "%.1f× / year", $0.factorPerYear) } ?? "–",
                      detail: compute.map { "Frontier training runs double every \(Format.months($0.doublingMonths)) (fit since 2020, \($0.n) models)." } ?? "",

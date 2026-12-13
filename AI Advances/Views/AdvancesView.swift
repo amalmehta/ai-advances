@@ -44,9 +44,16 @@ struct AdvancesView: View {
                 Picker("Show", selection: $kind) {
                     ForEach(kinds) { k in Text(k == .new ? "New to you (\(shownNew.count))" : k.rawValue).tag(k) }
                 }
+                #if os(iOS)
+                    .pickerStyle(.menu).labelsHidden()
+                #else
                     .pickerStyle(.segmented).frame(maxWidth: 580).labelsHidden()
+                #endif
                 Picker("Direction", selection: $direction) { ForEach(directions, id: \.self) { Text($0).tag($0) } }
                     .frame(maxWidth: 220)
+                    #if os(iOS)
+                    .labelsHidden()
+                    #endif
                 Spacer()
                 Text("\(shown.count) items").foregroundStyle(Palette.text2)
             }
@@ -76,10 +83,12 @@ struct AdvancesView: View {
     }
 
     private func row(_ item: Item) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Text(Format.date.string(from: item.date))
-                .font(.callout).foregroundStyle(Palette.text2).monospacedDigit()
-                .frame(width: 96, alignment: .leading)
+        HStack(alignment: .top, spacing: Device.isPhone ? 10 : 14) {
+            if !Device.isPhone {
+                Text(Format.date.string(from: item.date))
+                    .font(.callout).foregroundStyle(Palette.text2).monospacedDigit()
+                    .frame(width: 96, alignment: .leading)
+            }
             Image(systemName: symbol(item.kind)).foregroundStyle(Palette.text2).frame(width: 18)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
@@ -92,7 +101,9 @@ struct AdvancesView: View {
                     else { Text(item.title).font(.body.weight(.medium)) }
                 }
                 Text(item.detail).foregroundStyle(Palette.text2).fixedSize(horizontal: false, vertical: true)
-                Text("\(item.lab) · \(item.direction)").font(.caption).foregroundStyle(Palette.text2)
+                // The iPhone has no date column, so the date joins this line.
+                Text((Device.isPhone ? Format.date.string(from: item.date) + " · " : "") + "\(item.lab) · \(item.direction)")
+                    .font(.caption).foregroundStyle(Palette.text2)
             }
             Spacer(minLength: 0)
         }

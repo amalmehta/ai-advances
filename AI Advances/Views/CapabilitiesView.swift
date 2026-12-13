@@ -14,11 +14,11 @@ struct CapabilitiesView: View {
             PageHeader(title: "Capabilities",
                        summary: "Every tracked model result by capability area. Lines trace the best score so far; dots are individual models.")
 
-            HStack {
+            AdaptiveStack(spacing: 10) {
                 Picker("Area", selection: $areaName) {
                     ForEach(data.areas) { Text($0.name).tag($0.name) }
                 }
-                .frame(maxWidth: 300)
+                .frame(maxWidth: 300, alignment: .leading)
                 Picker("Since", selection: $sinceYears) {
                     Text("1 year").tag(1.0)
                     Text("2 years").tag(2.0)
@@ -29,11 +29,11 @@ struct CapabilitiesView: View {
             }
 
             Card(title: area.name, subtitle: area.summary) {
-                FrontierChart(area: area, results: data.results, since: yearsAgo(sinceYears), showAllResults: true, height: 380)
+                FrontierChart(area: area, results: data.results, since: yearsAgo(sinceYears), showAllResults: true, height: Device.isPhone ? 320 : 380)
                 Footnote(text: "Scores come from Epoch AI's benchmarking hub, which mixes its own runs with results reported by benchmark authors. Each model's best reasoning-effort setting is shown.")
             }
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
+            LazyVGrid(columns: Device.columns(minimum: 300), spacing: 16) {
                 ForEach(area.benchmarks, id: \.self) { b in
                     leaderboard(b, data: data)
                 }
