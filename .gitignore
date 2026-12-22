@@ -6,3 +6,6 @@ xcuserdata/
 .build/
 site/data/
 node_modules/
+
+# Build notes, kept local
+/figure out ai advances.md
